@@ -7,11 +7,62 @@ from datetime import date, datetime
 import io
 import json
 import sqlite3
+import threading
+import time
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / "public"
 DB_DIR = ROOT / "data"
 DB_PATH = DB_DIR / "finance.db"
+SESSION_STALE_SECONDS = 1800
+EMPTY_SESSION_GRACE_SECONDS = 8
+_server_started_at = time.monotonic()
+_session_lock = threading.Lock()
+_active_sessions = {}
+_empty_since = None
+
+
+def register_page_session(session_id):
+    global _empty_since
+    if not session_id:
+        return
+    now = time.monotonic()
+    with _session_lock:
+        _active_sessions[session_id] = now
+        _empty_since = None
+
+
+def unregister_page_session(session_id):
+    global _empty_since
+    if not session_id:
+        return
+    now = time.monotonic()
+    with _session_lock:
+        _active_sessions.pop(session_id, None)
+        if not _active_sessions:
+            _empty_since = now
+
+
+def monitor_page_sessions(server):
+    global _empty_since
+    while True:
+        time.sleep(1)
+        now = time.monotonic()
+        with _session_lock:
+            stale = [session_id for session_id, last_seen in _active_sessions.items() if now - last_seen > SESSION_STALE_SECONDS]
+            for session_id in stale:
+                _active_sessions.pop(session_id, None)
+            if stale and not _active_sessions:
+                _empty_since = now
+            should_stop = (
+                _empty_since is not None and now - _empty_since >= EMPTY_SESSION_GRACE_SECONDS
+            ) or (
+                not _active_sessions and _empty_since is None and now - _server_started_at >= SESSION_STALE_SECONDS
+            )
+        if should_stop:
+            print("No Paisa browser tabs are active. Stopping the local server.")
+            server.shutdown()
+            return
 
 
 def connect():
@@ -106,8 +157,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlparse(self.path)
+        query = parse_qs(parsed.query)
+        if parsed.path == "/api/heartbeat":
+            register_page_session(query.get("id", [""])[0][:80])
+            return self.send_json({"ok": True})
         if parsed.path.startswith("/api/"):
-            return self.api_get(parsed.path, parse_qs(parsed.query))
+            return self.api_get(parsed.path, query)
         if parsed.path == "/":
             self.path = "/index.html"
         return super().do_GET()
@@ -215,7 +270,12 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_json({"error": "Not found"}, 404)
 
     def do_POST(self):
-        path = urlparse(self.path).path
+        parsed = urlparse(self.path)
+        path = parsed.path
+        if path == "/api/pagehide":
+            query = parse_qs(parsed.query)
+            unregister_page_session(query.get("id", [""])[0][:80])
+            return self.send_json({"ok": True})
         data = self.body()
         try:
             with connect() as db:
@@ -339,4 +399,9 @@ if __name__ == "__main__":
     port = 8765
     print(f"Paisa is running at http://127.0.0.1:{port}")
     print(f"Database: {DB_PATH}")
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    threading.Thread(target=monitor_page_sessions, args=(server,), daemon=True).start()
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()

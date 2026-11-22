@@ -12,7 +12,9 @@ If Python is missing, install it from the [official Python downloads page](https
 
 ## Start the app
 
-On Windows, double-click `run.bat`, or open PowerShell in this folder and run:
+On Windows, double-click `run.bat`. It starts the local server if needed, waits for it to respond, and opens Paisa in your default browser. You can create a desktop shortcut to `run.bat` for one-click access. The server runs in a separate minimized window and stops automatically shortly after the last Paisa tab closes. If the browser exits unexpectedly, the server stops after 30 minutes without a page heartbeat.
+
+To start the server manually, open PowerShell in this folder and run:
 
 ```powershell
 python server.py
@@ -20,7 +22,7 @@ python server.py
 
 There are no third-party Python dependencies, so `pip install -r requirements.txt` is not needed.
 
-Then open <http://127.0.0.1:8765>. Keep the server window open while using the app.
+When started manually, open <http://127.0.0.1:8765> in your browser.
 
 The SQLite database is created at `data/finance.db` the first time the server starts. It stays in this project folder. Back up that file to preserve your data. CSV export downloads the selected month's entries.
 

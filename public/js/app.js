@@ -23,6 +23,14 @@ let refreshSequence = 0;
 
 monthInput.value = currentMonth;
 
+const pageSessionId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const sendPageHeartbeat = () => fetch(`/api/heartbeat?id=${encodeURIComponent(pageSessionId)}`, { cache: "no-store", keepalive: true }).catch(() => {});
+sendPageHeartbeat();
+setInterval(sendPageHeartbeat, 20000);
+window.addEventListener("pagehide", () => {
+  navigator.sendBeacon(`/api/pagehide?id=${encodeURIComponent(pageSessionId)}`, new Blob([], { type: "text/plain" }));
+});
+
 const themeToggle = $("#theme-toggle");
 function applyTheme(theme, persist = false) {
   const activeTheme = theme === "light" ? "light" : "dark";

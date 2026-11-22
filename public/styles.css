@@ -40,3 +40,5 @@
 @media(max-width:560px){.period-toolbar{align-self:stretch;width:100%;justify-content:flex-end;flex-wrap:wrap}.period-toggle{order:0}.period-toolbar .month-control{align-self:auto;margin-top:0}.week-label{min-width:120px}.period-toolbar .week-control{margin-left:auto}}
 
 .summary-grid.weekly-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-grid.weekly-summary [data-summary-card="cashflow"],.summary-grid.weekly-summary [data-summary-card="income"]{display:none}
+.brand{align-items:flex-start;flex-direction:column;gap:9px}.brand-tagline{display:block;padding-left:1px;color:#818897;font:500 10px/1.45 var(--font);letter-spacing:0;max-width:175px}
+@media(max-width:800px){.brand{align-items:center;flex-direction:row;gap:0}.brand-tagline{display:none}}

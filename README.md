@@ -26,7 +26,8 @@ The SQLite database is created at `data/finance.db` the first time the server st
 
 ## Features
 
-- Monthly dashboard for income, net expenses, a single monthly spending budget, and savings targets
+- Month and Monday-to-Sunday week dashboard for income, net expenses, savings, and category breakdowns
+- Transaction dates are recorded so weekly totals use the actual spending date; entries default to the selected month or week
 - Signed expenses, so reimbursements reduce category spending
 - Persistent categories, with safe removal from active use when the current month's category total is zero; history remains available
 - One global bank-statement checkpoint

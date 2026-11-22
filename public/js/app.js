@@ -6,8 +6,15 @@ const $ = (selector) => document.querySelector(selector);
 const monthInput = $("#month-picker");
 const palettes = ["#ffb86b", "#66d9c2", "#bd9aff", "#73a7ff", "#ff7f9c", "#9bdb7c", "#f1d26a", "#a9aebb"];
 let selectedColor = palettes[2];
+const toISODate = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const parseISODate = (value) => new Date(`${value}T00:00:00`);
+const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+const mondayOf = (date) => addDays(date, -((date.getDay() + 6) % 7));
+const monthOf = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 const today = new Date();
-let currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+let currentMonth = monthOf(today);
+let viewMode = "month";
+let selectedWeekStart = mondayOf(today);
 let dashboard = null;
 let categories = [];
 let entryKind = "expense";
@@ -97,28 +104,95 @@ function setMonth(month) {
   if (!/^\d{4}-\d{2}$/.test(month)) return;
   currentMonth = month;
   monthInput.value = month;
+  if (viewMode === "week") selectedWeekStart = mondayOf(parseISODate(`${month}-01`));
+  updatePeriodControls();
   clearCategoryFilter();
   refresh();
+}
+
+function currentWeekEnd() { return addDays(selectedWeekStart, 6); }
+function formatWeekRange(start, end) {
+  const sameYear = start.getFullYear() === end.getFullYear();
+  const startOptions = sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" };
+  const endOptions = { day: "numeric", month: "short", year: "numeric" };
+  const startLabel = new Intl.DateTimeFormat("en-IN", startOptions).format(start);
+  const endLabel = new Intl.DateTimeFormat("en-IN", endOptions).format(end);
+  return `${startLabel} - ${endLabel}`;
+}
+function updatePeriodControls() {
+  const isWeek = viewMode === "week";
+  $("#month-view").classList.toggle("selected", !isWeek);
+  $("#week-view").classList.toggle("selected", isWeek);
+  $("#month-view").setAttribute("aria-pressed", String(!isWeek));
+  $("#week-view").setAttribute("aria-pressed", String(isWeek));
+  $("#month-navigation").classList.toggle("hidden", isWeek);
+  $("#week-navigation").classList.toggle("hidden", !isWeek);
+  if (isWeek) $("#week-label").textContent = formatWeekRange(selectedWeekStart, currentWeekEnd());
+}
+function setViewMode(mode) {
+  if (mode === viewMode) return;
+  viewMode = mode;
+  if (mode === "week") {
+    const anchor = currentMonth === monthOf(today) ? today : parseISODate(`${currentMonth}-01`);
+    selectedWeekStart = mondayOf(anchor);
+    currentMonth = monthOf(selectedWeekStart);
+    monthInput.value = currentMonth;
+  }
+  updatePeriodControls();
+  clearCategoryFilter();
+  refresh();
+}
+function shiftWeek(amount) {
+  selectedWeekStart = addDays(selectedWeekStart, amount * 7);
+  currentMonth = monthOf(selectedWeekStart);
+  monthInput.value = currentMonth;
+  updatePeriodControls();
+  clearCategoryFilter();
+  refresh();
+}
+function entryDateBounds() {
+  if (viewMode === "week") return [toISODate(selectedWeekStart), toISODate(currentWeekEnd())];
+  const start = parseISODate(`${currentMonth}-01`);
+  const nextMonth = new Date(start.getFullYear(), start.getMonth() + 1, 1);
+  const end = addDays(nextMonth, -1);
+  return [`${currentMonth}-01`, toISODate(end)];
+}
+function defaultEntryDate() {
+  const [min, max] = entryDateBounds();
+  const todayISO = toISODate(today);
+  if (todayISO >= min && todayISO <= max) return todayISO;
+  return min;
 }
 
 async function refresh() {
   const sequence = ++refreshSequence;
   const requestedMonth = currentMonth;
+  const requestedMode = viewMode;
+  const weekStart = requestedMode === "week" ? toISODate(selectedWeekStart) : "";
+  const weekEnd = requestedMode === "week" ? toISODate(currentWeekEnd()) : "";
+  const range = requestedMode === "week" ? { start: weekStart, end: weekEnd } : null;
   try {
-    const [data, allCategories] = await Promise.all([api.dashboard(requestedMonth), api.categories()]);
-    if (sequence !== refreshSequence || requestedMonth !== currentMonth) return;
+    const [data, allCategories] = await Promise.all([api.dashboard(requestedMonth, range), api.categories()]);
+    if (sequence !== refreshSequence || requestedMonth !== currentMonth || requestedMode !== viewMode || (requestedMode === "week" && weekStart !== toISODate(selectedWeekStart))) return;
     dashboard = data;
     categories = allCategories;
     renderDashboard(data);
     updateSelects(categories);
-    $("#overview-month-label").innerHTML = `${monthLabel(requestedMonth)} <span>⌄</span>`;
+    const periodLabel = requestedMode === "week" ? formatWeekRange(selectedWeekStart, currentWeekEnd()) : monthLabel(requestedMonth);
+    $("#overview-month-label").innerHTML = `${periodLabel} <span>&#8964;</span>`;
+    $("#overview-month-label").disabled = requestedMode === "week";
+    $("#summary-grid").setAttribute("aria-label", `${requestedMode === "week" ? "Weekly" : "Monthly"} summary`);
+    $("#summary-grid").classList.toggle("weekly-summary", requestedMode === "week");
+    $("#cash-flow-period").textContent = requestedMode === "week" ? "this week" : "this month";
+    $("#savings-period-label").textContent = requestedMode === "week" ? "SAVED THIS WEEK" : "SAVED THIS MONTH";
+    $("#spending-period-description").textContent = requestedMode === "week" ? `Category breakdown for ${periodLabel}` : "Where your money went this month";
+    $("#activity-description").textContent = requestedMode === "week" ? `Entries dated ${periodLabel}` : "Your latest entries";
     $("#statement-marker").value = data.statement_marker || "";
   } catch (error) {
     if (sequence !== refreshSequence) return;
     toast(error.message);
   }
 }
-
 function categoryIdFromDonutEvent(event) {
   const path = event.target.closest("[data-category-id]");
   return path ? Number(path.dataset.categoryId) : null;
@@ -155,6 +229,10 @@ function openEntry(entry = null) {
   form.reset();
   $("#entry-error").textContent = "";
   $("#editing-entry-id").value = entry?.id || "";
+  const dateBounds = entryDateBounds();
+  $("#entry-date").min = dateBounds[0];
+  $("#entry-date").max = dateBounds[1];
+  $("#entry-date").value = entry?.transaction_date || defaultEntryDate();
   entryKind = entry?.kind || "expense";
   updateKindTabs();
   updateSelects(categories, entry?.category_id || null);
@@ -208,6 +286,7 @@ $("#entry-form").addEventListener("submit", async (event) => {
     amount: Number($("#entry-amount").value),
     category_id: entryKind === "expense" ? Number($("#entry-category").value) : null,
     note: $("#entry-note").value,
+    transaction_date: $("#entry-date").value,
     month: currentMonth,
   };
   try {
@@ -332,6 +411,10 @@ $("#save-marker").addEventListener("click", async () => {
 
 $("#export-btn").addEventListener("click", () => { window.location.href = `/api/export.csv?month=${encodeURIComponent(currentMonth)}`; });
 monthInput.addEventListener("change", () => setMonth(monthInput.value));
+$("#month-view").addEventListener("click", () => setViewMode("month"));
+$("#week-view").addEventListener("click", () => setViewMode("week"));
+$("#prev-week").addEventListener("click", () => shiftWeek(-1));
+$("#next-week").addEventListener("click", () => shiftWeek(1));
 $("#prev-month").addEventListener("click", () => {
   const [year, month] = currentMonth.split("-").map(Number);
   const date = new Date(year, month - 2, 1);
@@ -342,6 +425,9 @@ $("#next-month").addEventListener("click", () => {
   const date = new Date(year, month, 1);
   setMonth(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`);
 });
-$("#overview-month-label").addEventListener("click", () => monthInput.showPicker?.());
+$("#overview-month-label").addEventListener("click", () => {
+  if (viewMode === "month") monthInput.showPicker?.();
+});
+updatePeriodControls();
 
 refresh();

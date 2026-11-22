@@ -18,3 +18,10 @@ export const createdLabel = (timestamp) => {
   if (Number.isNaN(date.valueOf())) return "Added recently";
   return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(date);
 };
+
+export const transactionDateLabel = (value) => {
+  if (!value) return "Date unavailable";
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.valueOf())) return "Date unavailable";
+  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(date);
+};

@@ -9,7 +9,14 @@ const request = async (url, options = {}) => {
 };
 
 export const api = {
-  dashboard: (month) => request(`/api/dashboard?month=${encodeURIComponent(month)}`),
+  dashboard: (month, range = null) => {
+    const params = new URLSearchParams({ month });
+    if (range) {
+      params.set("start", range.start);
+      params.set("end", range.end);
+    }
+    return request(`/api/dashboard?${params}`);
+  },
   categories: () => request("/api/categories"),
   addCategory: (body) => request("/api/categories", { method: "POST", body: JSON.stringify(body) }),
   addEntry: (body) => request("/api/entries", { method: "POST", body: JSON.stringify(body) }),

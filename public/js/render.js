@@ -1,4 +1,4 @@
-import { money, escapeHTML, createdLabel } from "./format.js";
+import { money, escapeHTML, transactionDateLabel } from "./format.js";
 
 let currentCategories = [];
 let currentEntries = [];
@@ -26,9 +26,10 @@ export function renderDashboard(data) {
   document.querySelector("#expense-total").textContent = money(expense);
   document.querySelector("#savings-total").textContent = money(savings);
   const target = Number(data.monthly_savings_target || 0);
-  const percent = target > 0 ? Math.min(100, Math.max(0, savings / target * 100)) : 0;
+  const monthSavings = Number(data.month_savings ?? savings);
+  const percent = target > 0 ? Math.min(100, Math.max(0, monthSavings / target * 100)) : 0;
   document.querySelector("#savings-progress-fill").style.width = `${percent}%`;
-  document.querySelector("#savings-progress-label").textContent = target ? `${money(savings)} of ${money(target)} goal` : "Set a monthly target";
+  document.querySelector("#savings-progress-label").textContent = target ? `${money(monthSavings)} of ${money(target)} monthly goal` : "Set a monthly target";
 
   renderCategories(currentCategories);
   renderBudget(data);
@@ -181,7 +182,7 @@ export function clearCategoryFilter() {
 function renderBudget(data) {
   const list = document.querySelector("#budget-list");
   const budget = Number(data.monthly_budget || 0);
-  const spent = Number(data.expenses || 0);
+  const spent = Number(data.month_expenses ?? data.expenses ?? 0);
   if (!budget) {
     list.innerHTML = `<div class="budget-empty">No monthly budget set. Add one limit to track your overall spending this month.</div>`;
     return;
@@ -207,7 +208,7 @@ function renderEntries(entries) {
     const amountPrefix = entry.kind === "expense" ? (entry.amount_paise < 0 ? "−" : "") : "+";
     const title = entry.note?.trim() || (entry.kind === "expense" ? "Expense entry" : `${kind.label} entry`);
     const category = entry.category_name ? `<span class="entry-category"><i style="background:${escapeHTML(entry.category_color || "#9b8cff")}"></i>${escapeHTML(entry.category_name)}</span>` : "—";
-    return `<tr><td><div class="entry-main"><span class="entry-symbol symbol-${kind.className}">${kind.symbol}</span><div><div class="entry-name">${escapeHTML(title)}</div><div class="entry-date">${createdLabel(entry.created_at)}</div></div></div></td><td><span class="type-pill type-${kind.className}">${kind.label}</span></td><td>${category}</td><td class="entry-amount${amountClass}">${amountPrefix}${money(Math.abs(entry.amount_paise))}</td><td><div class="row-actions"><button class="row-action" data-edit-entry="${entry.id}" title="Edit entry">✎</button><button class="row-action" data-delete-entry="${entry.id}" title="Delete entry">×</button></div></td></tr>`;
+    return `<tr><td><div class="entry-main"><span class="entry-symbol symbol-${kind.className}">${kind.symbol}</span><div><div class="entry-name">${escapeHTML(title)}</div><div class="entry-date">${transactionDateLabel(entry.transaction_date)}</div></div></div></td><td><span class="type-pill type-${kind.className}">${kind.label}</span></td><td>${category}</td><td class="entry-amount${amountClass}">${amountPrefix}${money(Math.abs(entry.amount_paise))}</td><td><div class="row-actions"><button class="row-action" data-edit-entry="${entry.id}" title="Edit entry">✎</button><button class="row-action" data-delete-entry="${entry.id}" title="Delete entry">×</button></div></td></tr>`;
   }).join("");
 }
 

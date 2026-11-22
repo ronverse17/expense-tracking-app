@@ -12,7 +12,9 @@ If Python is missing, install it from the [official Python downloads page](https
 
 ## Start the app
 
-On Windows, double-click `run.bat`. It starts the local server if needed, waits for it to respond, and opens Paisa in your default browser. You can create a desktop shortcut to `run.bat` for one-click access. The server runs in a separate minimized window and stops automatically shortly after the last Paisa tab closes. If the browser exits unexpectedly, the server stops after 30 minutes without a page heartbeat.
+On Windows, double-click `start_paisa.vbs` for a windowless launch. It starts the local server if needed and opens Paisa in your default browser. To create a desktop shortcut, right-click `start_paisa.vbs` and choose **Show more options → Send to → Desktop (create shortcut)**. The server runs without a console window and stops automatically shortly after the last Paisa tab closes. If the browser exits unexpectedly, the server stops after 30 minutes without a page heartbeat.
+
+You can still double-click `run.bat` to launch from a visible command window when troubleshooting. Startup and server output is saved under `data/launcher.log`, `data/server.stdout.log`, and `data/server.stderr.log`.
 
 To start the server manually, open PowerShell in this folder and run:
 

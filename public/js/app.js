@@ -135,7 +135,13 @@ function updatePeriodControls() {
   $("#week-view").setAttribute("aria-pressed", String(isWeek));
   $("#month-navigation").classList.toggle("hidden", isWeek);
   $("#week-navigation").classList.toggle("hidden", !isWeek);
-  if (isWeek) $("#week-label").textContent = formatWeekRange(selectedWeekStart, currentWeekEnd());
+  $("#overview-month-label").classList.toggle("hidden", isWeek);
+  $("#overview-week-navigation").classList.toggle("hidden", !isWeek);
+  if (isWeek) {
+    const weekLabel = formatWeekRange(selectedWeekStart, currentWeekEnd());
+    $("#week-label").textContent = weekLabel;
+    $("#overview-week-label").textContent = weekLabel;
+  }
 }
 function setViewMode(mode) {
   if (mode === viewMode) return;
@@ -423,6 +429,8 @@ $("#month-view").addEventListener("click", () => setViewMode("month"));
 $("#week-view").addEventListener("click", () => setViewMode("week"));
 $("#prev-week").addEventListener("click", () => shiftWeek(-1));
 $("#next-week").addEventListener("click", () => shiftWeek(1));
+$("#overview-prev-week").addEventListener("click", () => shiftWeek(-1));
+$("#overview-next-week").addEventListener("click", () => shiftWeek(1));
 $("#prev-month").addEventListener("click", () => {
   const [year, month] = currentMonth.split("-").map(Number);
   const date = new Date(year, month - 2, 1);

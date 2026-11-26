@@ -57,5 +57,9 @@
 .category-manage-scroll{--scroll-region-max-height:371px;margin-top:11px}
 .category-manage-scroll .category-manage-list{margin-top:0}
 .category-legend{--scroll-region-max-height:320px;scrollbar-gutter:stable}
+.overview-period-controls{display:flex;align-items:center}
+.overview-week-control{gap:4px;padding:2px 4px;border-radius:6px;background:#1a1e27;border-color:#2c313d}
+.overview-week-control .month-arrow{width:20px;height:24px;font-size:18px}
+.overview-week-control .week-label{min-width:120px;color:#aaaebb;font-size:9px;font-weight:500}
 .budget-section .budget-panel{min-height:0}
 @media(max-width:800px){.activity-panel{min-height:min(70vh,560px)}.activity-table-wrap{inset:64px 11px 5px}}

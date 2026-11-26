@@ -221,13 +221,13 @@ class Handler(SimpleHTTPRequestHandler):
                         SELECT e.*, c.name category_name, c.color category_color FROM entries e
                         LEFT JOIN categories c ON c.id=e.category_id
                         WHERE e.transaction_date BETWEEN ? AND ?
-                        ORDER BY e.transaction_date DESC, e.id DESC LIMIT 100
+                        ORDER BY e.transaction_date DESC, e.id DESC
                     """, scope_params).fetchall()
                 else:
                     entries = db.execute("""
                         SELECT e.*, c.name category_name, c.color category_color FROM entries e
                         LEFT JOIN categories c ON c.id=e.category_id WHERE e.month=?
-                        ORDER BY e.transaction_date DESC, e.id DESC LIMIT 100
+                        ORDER BY e.transaction_date DESC, e.id DESC
                     """, scope_params).fetchall()
                 prefs = {r["key"]: r["value"] for r in db.execute("SELECT * FROM preferences")}
                 target = db.execute("SELECT amount_paise FROM savings_targets WHERE month=?", (month,)).fetchone()

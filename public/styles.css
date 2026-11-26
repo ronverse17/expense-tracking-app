@@ -42,3 +42,20 @@
 .summary-grid.weekly-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-grid.weekly-summary [data-summary-card="cashflow"],.summary-grid.weekly-summary [data-summary-card="income"]{display:none}
 .brand{align-items:flex-start;flex-direction:column;gap:9px}.brand-tagline{display:block;padding-left:1px;color:#818897;font:500 10px/1.45 var(--font);letter-spacing:0;max-width:175px}
 @media(max-width:800px){.brand{align-items:center;flex-direction:row;gap:0}.brand-tagline{display:none}}
+
+/* Reusable themed scrolling region; set --scroll-region-max-height per use. */
+.custom-scrollbar{overflow:auto;overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:#454b5a transparent}
+.custom-scrollbar::-webkit-scrollbar{width:10px;height:10px}
+.custom-scrollbar::-webkit-scrollbar-track{background:transparent}
+.custom-scrollbar::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:999px;background:#454b5a;background-clip:padding-box}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover{background:#71798a;background-clip:padding-box}
+.custom-scrollbar--bounded{max-height:var(--scroll-region-max-height,24rem)}
+.activity-table-wrap{scrollbar-gutter:stable}
+.activity-table th{position:sticky;top:0;z-index:1;background:var(--surface)}
+.activity-panel{min-height:285px}
+.activity-table-wrap{position:absolute;inset:72px 19px 5px;margin:0;min-height:0;max-height:none}
+.category-manage-scroll{--scroll-region-max-height:371px;margin-top:11px}
+.category-manage-scroll .category-manage-list{margin-top:0}
+.category-legend{--scroll-region-max-height:320px;scrollbar-gutter:stable}
+.budget-section .budget-panel{min-height:0}
+@media(max-width:800px){.activity-panel{min-height:min(70vh,560px)}.activity-table-wrap{inset:64px 11px 5px}}

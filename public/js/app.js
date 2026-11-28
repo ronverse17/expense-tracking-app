@@ -47,6 +47,60 @@ function applyTheme(theme, persist = false) {
 applyTheme(document.documentElement.dataset.theme);
 themeToggle.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true));
 
+const savingsCard = $("#savings-card");
+const savingsNextButton = $("#savings-next-card");
+const savingsSlides = [$("#monthly-savings-slide"), $("#all-time-savings-slide")];
+const savingsSlideLabels = ["Show total savings", "Show monthly savings"];
+const savingsRotationDelay = 7000;
+let activeSavingsSlide = 0;
+let savingsRotationTimer = null;
+let savingsRotationPaused = false;
+let monthlySavingsCardLabel = "SAVED THIS MONTH";
+
+function showSavingsSlide(index) {
+  activeSavingsSlide = (index + savingsSlides.length) % savingsSlides.length;
+  savingsSlides.forEach((slide, slideIndex) => {
+    const isActive = slideIndex === activeSavingsSlide;
+    slide.classList.toggle("hidden", !isActive);
+    slide.setAttribute("aria-hidden", String(!isActive));
+  });
+  $("#savings-period-label").textContent = activeSavingsSlide === 0 ? monthlySavingsCardLabel : "TOTAL SAVINGS";
+  savingsNextButton.setAttribute("aria-label", savingsSlideLabels[activeSavingsSlide]);
+  savingsNextButton.title = savingsSlideLabels[activeSavingsSlide];
+}
+
+function scheduleSavingsRotation() {
+  clearTimeout(savingsRotationTimer);
+  if (savingsRotationPaused || document.hidden) return;
+  savingsRotationTimer = setTimeout(() => {
+    showSavingsSlide(activeSavingsSlide + 1);
+    scheduleSavingsRotation();
+  }, savingsRotationDelay);
+}
+
+function pauseSavingsRotation() {
+  savingsRotationPaused = true;
+  clearTimeout(savingsRotationTimer);
+}
+
+function resumeSavingsRotation() {
+  savingsRotationPaused = savingsCard.matches(":hover") || savingsCard.contains(document.activeElement) || document.hidden;
+  scheduleSavingsRotation();
+}
+
+savingsCard.addEventListener("pointerenter", pauseSavingsRotation);
+savingsCard.addEventListener("pointerleave", resumeSavingsRotation);
+savingsCard.addEventListener("focusin", pauseSavingsRotation);
+savingsCard.addEventListener("focusout", (event) => {
+  if (!event.relatedTarget || !savingsCard.contains(event.relatedTarget)) resumeSavingsRotation();
+});
+savingsNextButton.addEventListener("click", () => showSavingsSlide(activeSavingsSlide + 1));
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseSavingsRotation();
+  else if (!savingsCard.matches(":hover") && !savingsCard.contains(document.activeElement)) resumeSavingsRotation();
+});
+scheduleSavingsRotation();
+
 const navLinks = [...document.querySelectorAll(".nav-item")];
 const navSections = navLinks
   .map((link) => ({ link, section: document.querySelector(link.getAttribute("href")) }))
@@ -198,7 +252,8 @@ async function refresh() {
     $("#summary-grid").setAttribute("aria-label", `${requestedMode === "week" ? "Weekly" : "Monthly"} summary`);
     $("#summary-grid").classList.toggle("weekly-summary", requestedMode === "week");
     $("#cash-flow-period").textContent = requestedMode === "week" ? "this week" : "this month";
-    $("#savings-period-label").textContent = requestedMode === "week" ? "SAVED THIS WEEK" : "SAVED THIS MONTH";
+    monthlySavingsCardLabel = requestedMode === "week" ? "SAVED THIS WEEK" : "SAVED THIS MONTH";
+    if (activeSavingsSlide === 0) $("#savings-period-label").textContent = monthlySavingsCardLabel;
     $("#spending-period-description").textContent = requestedMode === "week" ? `Category breakdown for ${periodLabel}` : "Where your money went this month";
     $("#activity-description").textContent = requestedMode === "week" ? `Entries dated ${periodLabel}` : "Your latest entries";
     $("#statement-marker").value = data.statement_marker || "";

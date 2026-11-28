@@ -25,6 +25,7 @@ export function renderDashboard(data) {
   document.querySelector("#income-total").textContent = money(income);
   document.querySelector("#expense-total").textContent = money(expense);
   document.querySelector("#savings-total").textContent = money(savings);
+  document.querySelector("#total-savings-total").textContent = money(data.all_time_savings || 0);
   const target = Number(data.monthly_savings_target || 0);
   const monthSavings = Number(data.month_savings ?? savings);
   const percent = target > 0 ? Math.min(100, Math.max(0, monthSavings / target * 100)) : 0;

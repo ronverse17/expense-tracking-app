@@ -232,6 +232,9 @@ class Handler(SimpleHTTPRequestHandler):
                 prefs = {r["key"]: r["value"] for r in db.execute("SELECT * FROM preferences")}
                 target = db.execute("SELECT amount_paise FROM savings_targets WHERE month=?", (month,)).fetchone()
                 monthly_budget = db.execute("SELECT amount_paise FROM monthly_budgets WHERE month=?", (month,)).fetchone()
+                all_time_savings = db.execute(
+                    "SELECT COALESCE(SUM(amount_paise), 0) total FROM entries WHERE kind='savings'"
+                ).fetchone()["total"]
                 return self.send_json({
                     "month": month,
                     "period_mode": "week" if is_week else "month",
@@ -240,6 +243,7 @@ class Handler(SimpleHTTPRequestHandler):
                     "income": totals.get("income", 0),
                     "expenses": totals.get("expense", 0),
                     "savings": totals.get("savings", 0),
+                    "all_time_savings": all_time_savings,
                     "month_income": month_totals.get("income", 0),
                     "month_expenses": month_totals.get("expense", 0),
                     "month_savings": month_totals.get("savings", 0),
